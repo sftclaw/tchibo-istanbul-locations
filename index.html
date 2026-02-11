@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tchibo Mağazaları - İstanbul</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            color: #1a1a2e;
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1rem;
+        }
+
+        .logo {
+            width: 60px;
+            height: 60px;
+            background: #1a1a2e;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+
+        .logo span {
+            color: white;
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+
+        .container {
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .map-container {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        #map {
+            height: 600px;
+            width: 100%;
+        }
+
+        .store-info {
+            display: flex;
+            gap: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .store-list {
+            flex: 0 0 350px;
+            max-height: 400px;
+            overflow-y: auto;
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .store-item {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 8px;
+        }
+
+        .store-item:hover {
+            background: #f0f4ff;
+            transform: translateX(5px);
+        }
+
+        .store-item:last-child {
+            border-bottom: none;
+        }
+
+        .store-name {
+            font-weight: 600;
+            color: #1a1a2e;
+            font-size: 0.95rem;
+            margin-bottom: 5px;
+        }
+
+        .store-address {
+            color: #666;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+
+        .store-count {
+            background: #667eea;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: inline-block;
+            margin-bottom: 15px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .leaflet-popup-content {
+            font-family: 'Poppins', sans-serif;
+            margin: 12px;
+        }
+
+        .popup-title {
+            font-weight: 600;
+            color: #1a1a2e;
+            font-size: 1rem;
+            margin-bottom: 8px;
+        }
+
+        .popup-address {
+            color: #666;
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 30px;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9rem;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+            transition: border-color 0.3s;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        @media (max-width: 968px) {
+            .store-info {
+                flex-direction: column;
+            }
+
+            .store-list {
+                flex: 1;
+                max-height: 300px;
+            }
+
+            #map {
+                height: 400px;
+            }
+
+            .header h1 {
+                font-size: 1.5rem;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 10px;
+            }
+
+            #map {
+                height: 350px;
+            }
+
+            .stat-card {
+                padding: 15px 20px;
+            }
+
+            .stat-number {
+                font-size: 1.5rem;
+            }
+        }
+
+        .scroll-indicator {
+            text-align: center;
+            color: #999;
+            font-size: 0.8rem;
+            margin-top: 10px;
+            display: none;
+        }
+
+        @media (max-width: 968px) {
+            .scroll-indicator {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo"><span>T</span></div>
+        <h1>Tchibo Mağazaları</h1>
+        <p>İstanbul'daki Tchibo mağaza lokasyonları</p>
+    </div>
+
+    <div class="container">
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="storeCount">0</div>
+                <div class="stat-label">Mağaza</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">39</div>
+                <div class="stat-label">İlçe</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">15M+</div>
+                <div class="stat-label">Nüfus</div>
+            </div>
+        </div>
+
+        <div class="map-container">
+            <div id="map"></div>
+            <div class="store-info">
+                <div class="store-list">
+                    <span class="store-count" id="listCount">0 Mağaza</span>
+                    <input type="text" class="search-box" id="searchBox" placeholder="Mağaza ara...">
+                    <div id="storeList"></div>
+                    <div class="scroll-indicator">↓ Kaydırarak tüm mağazaları görün</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>© 2026 Tchibo Mağazaları Haritası - İstanbul</p>
+        <p>Bu site resmi bir Tchibo sitesi değildir.</p>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Tchibo store locations in Istanbul
+        const stores = [
+            {
+                name: "Tchibo - Mall of Istanbul",
+                address: "Mall of Istanbul AVM, Süleyman Demirel Bulvarı No:3, Başakşehir",
+                lat: 41.0628,
+                lng: 28.8071
+            },
+            {
+                name: "Tchibo - Cevahir AVM",
+                address: "Cevahir AVM, Büyükdere Cad. No:22, Şişli",
+                lat: 41.0627,
+                lng: 28.9928
+            },
+            {
+                name: "Tchibo - Forum Istanbul",
+                address: "Forum Istanbul AVM, Kocatepe Mahallesi, Bayrampaşa",
+                lat: 41.0456,
+                lng: 28.8977
+            },
+            {
+                name: "Tchibo - MetroCity AVM",
+                address: "MetroCity AVM, Büyükdere Cad. No:171, Levent",
+                lat: 41.0778,
+                lng: 29.0137
+            },
+            {
+                name: "Tchibo - Akasya AVM",
+                address: "Akasya AVM, Çeçen Sokak, Acıbadem",
+                lat: 40.9826,
+                lng: 29.0529
+            },
+            {
+                name: "Tchibo - Istinye Park",
+                address: "Istinye Park AVM, Sarıyer",
+                lat: 41.1105,
+                lng: 29.0340
+            },
+            {
+                name: "Tchibo - Zorlu Center",
+                address: "Zorlu Center AVM, Levazım Mahallesi, Beşiktaş",
+                lat: 41.0666,
+                lng: 29.0171
+            },
+            {
+                name: "Tchibo - Kanyon AVM",
+                address: "Kanyon AVM, Büyükdere Cad. No:185, Levent",
+                lat: 41.0789,
+                lng: 29.0113
+            },
+            {
+                name: "Tchibo - City's Nişantaşı",
+                address: "City's Nişantaşı AVM, Teşvikiye Cad. No:12, Şişli",
+                lat: 41.0505,
+                lng: 28.9919
+            },
+            {
+                name: "Tchibo - Capitol AVM",
+                address: "Capitol AVM, Eski Büyükdere Cad. No:24, Üsküdar",
+                lat: 41.0208,
+                lng: 29.0544
+            },
+            {
+                name: "Tchibo - Emaar Square",
+                address: "Emaar Square AVM, Ünalan Mahallesi, Üsküdar",
+                lat: 40.9986,
+                lng: 29.0572
+            },
+            {
+                name: "Tchibo - Viaport Outlet",
+                address: "Viaport Outlet AVM, İstanbul Park, Tuzla",
+                lat: 40.9237,
+                lng: 29.3174
+            },
+            {
+                name: "Tchibo - Marmara Forum",
+                address: "Marmara Forum AVM, Osmaniye Mahallesi, Bakırköy",
+                lat: 40.9833,
+                lng: 28.8736
+            },
+            {
+                name: "Tchibo - Atlantis AVM",
+                address: "Atlantis AVM, Adnan Kahveci Bulvarı, Beylikdüzü",
+                lat: 41.0122,
+                lng: 28.6376
+            },
+            {
+                name: "Tchibo - Pelican Mall",
+                address: "Pelican Mall AVM, Yakuplu, Beylikdüzü",
+                lat: 41.0045,
+                lng: 28.6774
+            },
+            {
+                name: "Tchibo - Marmara Park",
+                address: "Marmara Park AVM, Güzelyurt, Esenyurt",
+                lat: 41.0065,
+                lng: 28.6789
+            },
+            {
+                name: "Tchibo - 212 Outlet",
+                address: "212 Outlet AVM, Mahmutbey, Bağcılar",
+                lat: 41.0472,
+                lng: 28.8356
+            },
+            {
+                name: "Tchibo - Torium AVM",
+                address: "Torium AVM, Haramidere, Esenyurt",
+                lat: 41.0078,
+                lng: 28.6734
+            },
+            {
+                name: "Tchibo - Galleria AVM",
+                address: "Galleria AVM, Bakırköy",
+                lat: 40.9786,
+                lng: 28.8789
+            },
+            {
+                name: "Tchibo - Capacity AVM",
+                address: "Capacity AVM, Ataköy, Bakırköy",
+                lat: 40.9778,
+                lng: 28.8756
+            },
+            {
+                name: "Tchibo - Aqua Florya",
+                address: "Aqua Florya AVM, Şenlikköy, Bakırköy",
+                lat: 40.9723,
+                lng: 28.7934
+            },
+            {
+                name: "Tchibo - ArmoniPark",
+                address: "ArmoniPark Outlet Center, Bahçeşehir, Başakşehir",
+                lat: 41.0578,
+                lng: 28.6734
+            },
+            {
+                name: "Tchibo - Mall of Istanbul 2",
+                address: "Mall of Istanbul Kat 2, Küçükçekmece",
+                lat: 41.0630,
+                lng: 28.8073
+            },
+            {
+                name: "Tchibo - Özdilek Park",
+                address: "ÖzdilekPark AVM, Levent, Beşiktaş",
+                lat: 41.0834,
+                lng: 29.0189
+            },
+            {
+                name: "Tchibo - Vadistanbul",
+                address: "Vadistanbul AVM, Ayazağa, Sarıyer",
+                lat: 41.1005,
+                lng: 28.9876
+            }
+        ];
+
+        // Initialize map centered on Istanbul
+        const map = L.map('map').setView([41.0082, 28.9784], 11);
+
+        // Add OpenStreetMap tiles
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
+
+        // Custom marker icon
+        const customIcon = L.divIcon({
+            className: 'custom-marker',
+            html: '<div style="background: #667eea; width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 10px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 14px;">T</div>',
+            iconSize: [30, 30],
+            iconAnchor: [15, 15]
+        });
+
+        const markers = [];
+
+        // Add markers for each store
+        stores.forEach((store, index) => {
+            const marker = L.marker([store.lat, store.lng], { icon: customIcon })
+                .addTo(map)
+                .bindPopup(`
+                    <div class="popup-title">${store.name}</div>
+                    <div class="popup-address">${store.address}</div>
+                `);
+            
+            marker.storeId = index;
+            markers.push(marker);
+        });
+
+        // Update store count
+        document.getElementById('storeCount').textContent = stores.length;
+        document.getElementById('listCount').textContent = `${stores.length} Mağaza`;
+
+        // Generate store list
+        const storeListEl = document.getElementById('storeList');
+        
+        function renderStoreList(filterText = '') {
+            storeListEl.innerHTML = '';
+            
+            stores.forEach((store, index) => {
+                if (filterText && !store.name.toLowerCase().includes(filterText.toLowerCase()) && 
+                    !store.address.toLowerCase().includes(filterText.toLowerCase())) {
+                    return;
+                }
+                
+                const item = document.createElement('div');
+                item.className = 'store-item';
+                item.innerHTML = `
+                    <div class="store-name">${store.name}</div>
+                    <div class="store-address">${store.address}</div>
+                `;
+                
+                item.addEventListener('click', () => {
+                    map.setView([store.lat, store.lng], 16);
+                    markers[index].openPopup();
+                    
+                    // Highlight selected store
+                    document.querySelectorAll('.store-item').forEach(el => el.style.background = '');
+                    item.style.background = '#e8eeff';
+                });
+                
+                storeListEl.appendChild(item);
+            });
+        }
+
+        renderStoreList();
+
+        // Search functionality
+        document.getElementById('searchBox').addEventListener('input', (e) => {
+            renderStoreList(e.target.value);
+        });
+
+        // Fit bounds to show all markers
+        const group = new L.featureGroup(markers);
+        map.fitBounds(group.getBounds().pad(0.1));
+    </script>
+</body>
+</html>
